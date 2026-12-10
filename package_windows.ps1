@@ -5,7 +5,7 @@ Push-Location -LiteralPath $PSScriptRoot
 try {
     $pythonPath = (Resolve-Path -LiteralPath $Python).Path
     $packagingArgs = @(
-        '--noconfirm', '--onedir', '--windowed', '--name', 'PDFF-Desktop',
+        '--onedir', '--windowed', '--name', 'PDFF-Desktop',
         '--collect-submodules', 'pydicom.pixels.decoders',
         '--collect-all', 'pylibjpeg', '--collect-all', 'libjpeg',
         '--collect-all', 'openjpeg', '--collect-all', 'jpeg_ls',
