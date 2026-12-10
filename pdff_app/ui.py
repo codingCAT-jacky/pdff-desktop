@@ -54,6 +54,7 @@ class MainWindow(QMainWindow):
         self.exams = []
         self.results = {}
         self.rows = {}
+        self.review_labels = {}
         self.checked_qus = {}
         self.frame_choices = {}
         self.previews = {}
@@ -75,6 +76,8 @@ class MainWindow(QMainWindow):
         heading.addStretch()
         self.latest = QLabel()
         self.latest.setObjectName("result")
+        self.latest.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.latest.setMinimumWidth(250)
         heading.addWidget(self.latest)
         page.addLayout(heading)
         description = QLabel("院內研究試用   ·   每個資料夾代表一次檢查")
@@ -109,6 +112,8 @@ class MainWindow(QMainWindow):
         qus_row = QHBoxLayout(self.qus_widget)
         qus_row.setContentsMargins(0, 0, 0, 0)
         self.tai, self.tsi = QLineEdit(), QLineEdit()
+        self.tai.textEdited.connect(self._clear_predictions)
+        self.tsi.textEdited.connect(self._clear_predictions)
         self.tai.setPlaceholderText("本次檢查的平均 TAI")
         self.tsi.setPlaceholderText("本次檢查的平均 TSI")
         qus_row.addWidget(QLabel("TAI"))
@@ -159,6 +164,7 @@ class MainWindow(QMainWindow):
         self.tree.setColumnWidth(3, 100)
         self.tree.header().setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
         self.tree.currentItemChanged.connect(self._show_selected)
+        self.tree.itemChanged.connect(self._check_changed)
 
         preview = QGroupBox("所選影像")
         preview_layout = QVBoxLayout(preview)
@@ -229,6 +235,7 @@ class MainWindow(QMainWindow):
         self.exams.clear()
         self.results.clear()
         self.rows.clear()
+        self.review_labels.clear()
         self.checked_qus.clear()
         self.previews.clear()
         self.all_checks.clear()
@@ -252,6 +259,25 @@ class MainWindow(QMainWindow):
         self.csv_view.clear()
         self.tai.clear()
         self.tsi.clear()
+
+    def _check_changed(self, item, column):
+        if column == 0 and item.parent() is not None:
+            self._clear_predictions()
+
+    def _clear_predictions(self, *_args):
+        if not self.results:
+            return
+        self.results.clear()
+        self.latest.clear()
+        for exam_id, row in self.rows.items():
+            status, explanation = self.review_labels[exam_id]
+            row.setText(1, status)
+            row.setText(2, "")
+            row.setText(3, "")
+            row.setText(4, explanation)
+            row.setToolTip(4, explanation)
+        self.statusBar().showMessage("輸入已變更，請重新預測。")
+        self._refresh()
 
     def _choose_csv(self):
         file, _ = QFileDialog.getOpenFileName(self, "讀取 QUS", filter="CSV (*.csv)")
@@ -333,6 +359,7 @@ class MainWindow(QMainWindow):
         row = QTreeWidgetItem(self.tree, [exam.exam_id, status, "", "", label])
         row.setToolTip(4, label)
         self.rows[exam.exam_id] = row
+        self.review_labels[exam.exam_id] = status, label
         first_preview = None
         for item in exam.frames:
             image_row = QTreeWidgetItem(row, [
